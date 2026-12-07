@@ -155,4 +155,24 @@ class CategoryAPIControllerTest {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void searchCategory_returnsPagedResults() throws Exception {
+        Category c1 = new Category();
+        c1.setCategoryName("Laptop Gaming");
+        categoryRepository.save(c1);
+
+        Category c2 = new Category();
+        c2.setCategoryName("Laptop Văn Phòng");
+        categoryRepository.save(c2);
+
+        mockMvc.perform(get("/api/category/search")
+                        .param("name", "Laptop")
+                        .param("page", "0")
+                        .param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is(true)))
+                .andExpect(jsonPath("$.body.content", hasSize(1)))
+                .andExpect(jsonPath("$.body.totalElements", is(2)));
+    }
 }
