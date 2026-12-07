@@ -4,6 +4,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import vn.iotstar.entity.Category;
 import vn.iotstar.model.Response;
 import vn.iotstar.service.ICategoryService;
@@ -24,6 +27,7 @@ import vn.iotstar.service.IStorageService;
 
 @RestController
 @RequestMapping(path = "/api/category")
+@Tag(name = "Category API", description = "Các API CRUD quản lý danh mục (Category)")
 public class CategoryAPIController {
     @Autowired
     private ICategoryService categoryService;
@@ -31,11 +35,25 @@ public class CategoryAPIController {
     @Autowired
     private IStorageService storageService;
 
+    @Operation(summary = "Lấy danh sách tất cả Category")
     @GetMapping
     public ResponseEntity<?> getAllCategory() {
         return new ResponseEntity<>(new Response(true, "Thành công", categoryService.findAll()), HttpStatus.OK);
     }
 
+    @Operation(summary = "Tìm kiếm Category theo tên có phân trang")
+    @GetMapping(path = "/search")
+    public ResponseEntity<?> searchCategory(
+            @RequestParam(value = "name", defaultValue = "") String name,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "10") int size) {
+        return new ResponseEntity<>(
+                new Response(true, "Thành công",
+                        categoryService.findByCategoryNameContaining(name, PageRequest.of(page, size))),
+                HttpStatus.OK);
+    }
+
+    @Operation(summary = "Lấy chi tiết Category theo ID")
     @PostMapping(path = "/getCategory")
     public ResponseEntity<?> getCategory(@Validated @RequestParam("id") Long id) {
         Optional<Category> category = categoryService.findById(id);
