@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản lý Product - AJAX RESTful API</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+    <script th:inline="javascript">
+        var contextPath = /*[[@{/}]]*/ '';
+        if (contextPath.endsWith('/')) {
+            contextPath = contextPath.slice(0, -1);
+        }
+    </script>
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold" th:href="@{/admin/categories/ajax}">
+            <i class="fa-solid fa-layer-group me-2"></i>Spring Boot 3 REST API &amp; AJAX
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/admin/categories/ajax}">
+                        <i class="fa-solid fa-tags me-1"></i>Category AJAX
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active fw-semibold" th:href="@{/admin/products/ajax}">
+                        <i class="fa-solid fa-box-open me-1"></i>Product AJAX
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/swagger-ui/index.html}" target="_blank">
+                        <i class="fa-solid fa-book-open me-1"></i>Swagger 3 UI
+                    </a>
+                </li>
+            </ul>
+            <span class="navbar-text text-white">
+                <i class="fa-solid fa-user-graduate me-1"></i>Huỳnh Viết Chung - 24110009
+            </span>
+        </div>
+    </div>
+</nav>
+
+<main class="container my-4 flex-grow-1">
+    <div id="alertBox"></div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h5 class="mb-0 fw-bold text-primary">
+                <i class="fa-solid fa-box-open me-2"></i>Danh sách Product (RESTful API + AJAX)
+            </h5>
+            <div class="d-flex gap-2">
+                <div class="input-group input-group-sm" style="width: 260px;">
+                    <input type="text" id="searchProductInput" class="form-control" placeholder="Tìm tên Product...">
+                    <button class="btn btn-outline-primary" type="button" id="btnSearchProduct">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </button>
+                </div>
+                <button class="btn btn-success btn-sm" onclick="showCreateProductModal()">
+                    <i class="fas fa-plus me-1"></i>Thêm Product Ajax
+                </button>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">ID</th>
+                        <th>Ảnh</th>
+                        <th>Tên sản phẩm</th>
+                        <th>Danh mục</th>
+                        <th>Đơn giá</th>
+                        <th>Giảm (%)</th>
+                        <th>SL</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end pe-3">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody id="productTableBody">
+                    <tr>
+                        <td colspan="9" class="text-center py-4 text-muted">Đang tải dữ liệu...</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Modal Thêm Product -->
+<div class="modal fade" tabindex="-1" id="createProductModal" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="addProductForm" method="post" enctype="multipart/form-data">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title"><i class="fas fa-plus-circle me-2"></i>Thêm mới Product</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Tên sản phẩm <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="productName" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Danh mục (Category) <span class="text-danger">*</span></label>
+                            <select class="form-select category-select" name="categoryId" required></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Đơn giá (VNĐ) <span class="text-danger">*</span></label>
+                            <input type="number" step="0.01" min="0" class="form-control" name="unitPrice" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Giảm giá (%) <span class="text-danger">*</span></label>
+                            <input type="number" step="0.1" min="0" value="0" class="form-control" name="discount" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Số lượng <span class="text-danger">*</span></label>
+                            <input type="number" min="0" value="10" class="form-control" name="quantity" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Trạng thái</label>
+                            <select class="form-select" name="status">
+                                <option value="1">Đang kinh doanh (Active)</option>
+                                <option value="0">Ngừng kinh doanh (Inactive)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Ảnh sản phẩm</label>
+                            <input type="file" class="form-control" name="imageFile" accept="image/*">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Mô tả <span class="text-danger">*</span></label>
+                            <textarea class="form-control" name="description" rows="2" required></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-success"><i class="fas fa-save me-1"></i>Thêm mới</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Cập nhật Product -->
+<div class="modal fade" tabindex="-1" id="updateProductModal" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="updateProductForm" method="post" enctype="multipart/form-data">
+                <input type="hidden" id="up_productId" name="productId">
+                <div class="modal-header bg-warning">
+                    <h5 class="modal-title fw-bold"><i class="far fa-edit me-2"></i>Cập nhật Product</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Tên sản phẩm <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="up_productName" name="productName" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Danh mục (Category) <span class="text-danger">*</span></label>
+                            <select class="form-select category-select" id="up_categoryId" name="categoryId" required></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Đơn giá (VNĐ) <span class="text-danger">*</span></label>
+                            <input type="number" step="0.01" min="0" class="form-control" id="up_unitPrice" name="unitPrice" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Giảm giá (%) <span class="text-danger">*</span></label>
+                            <input type="number" step="0.1" min="0" class="form-control" id="up_discount" name="discount" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Số lượng <span class="text-danger">*</span></label>
+                            <input type="number" min="0" class="form-control" id="up_quantity" name="quantity" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Trạng thái</label>
+                            <select class="form-select" id="up_status" name="status">
+                                <option value="1">Đang kinh doanh (Active)</option>
+                                <option value="0">Ngừng kinh doanh (Inactive)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Ảnh mới (để trống nếu giữ nguyên)</label>
+                            <input type="file" class="form-control" id="up_imageFile" name="imageFile" accept="image/*">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Mô tả <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="up_description" name="description" rows="2" required></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-check me-1"></i>Cập nhật</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<footer class="bg-white border-top py-3 text-center text-muted small mt-auto">
+    Lập trình Web (WEBPR330479) — Huỳnh Viết Chung (MSSV: 24110009)
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/product-ajax.js}"></script>
+</body>
+</html>
