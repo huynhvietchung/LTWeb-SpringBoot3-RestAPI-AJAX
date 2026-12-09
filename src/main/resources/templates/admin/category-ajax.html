@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản lý Category - AJAX RESTful API</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+    <script th:inline="javascript">
+        var contextPath = /*[[@{/}]]*/ '';
+        if (contextPath.endsWith('/')) {
+            contextPath = contextPath.slice(0, -1);
+        }
+    </script>
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold" th:href="@{/admin/categories/ajax}">
+            <i class="fa-solid fa-layer-group me-2"></i>Spring Boot 3 REST API &amp; AJAX
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link active fw-semibold" th:href="@{/admin/categories/ajax}">
+                        <i class="fa-solid fa-tags me-1"></i>Category AJAX
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/admin/products/ajax}">
+                        <i class="fa-solid fa-box-open me-1"></i>Product AJAX
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/swagger-ui/index.html}" target="_blank">
+                        <i class="fa-solid fa-book-open me-1"></i>Swagger 3 UI
+                    </a>
+                </li>
+            </ul>
+            <span class="navbar-text text-white">
+                <i class="fa-solid fa-user-graduate me-1"></i>Huỳnh Viết Chung - 24110009
+            </span>
+        </div>
+    </div>
+</nav>
+
+<main class="container my-4 flex-grow-1">
+    <div id="alertBox"></div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h5 class="mb-0 fw-bold text-primary">
+                <i class="fa-solid fa-tags me-2"></i>Danh sách Category (RESTful API + AJAX)
+            </h5>
+            <div class="d-flex gap-2">
+                <div class="input-group input-group-sm" style="width: 260px;">
+                    <input type="text" id="searchCategoryInput" class="form-control" placeholder="Tìm tên Category...">
+                    <button class="btn btn-outline-primary" type="button" id="btnSearchCategory">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </button>
+                </div>
+                <button class="btn btn-success btn-sm" onclick="showCreateNewCategoryModal()">
+                    <i class="fas fa-plus me-1"></i>Thêm Category Ajax
+                </button>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle mb-0" id="categoryTable">
+                    <thead class="table-light">
+                    <tr>
+                        <th class="ps-3" style="width: 100px;">ID</th>
+                        <th style="width: 120px;">Icon</th>
+                        <th>Category Name</th>
+                        <th class="text-end pe-3" style="width: 160px;">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody id="categoryTableBody">
+                    <tr>
+                        <td colspan="4" class="text-center py-4 text-muted">Đang tải dữ liệu...</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Modal Thêm Category -->
+<div class="modal fade" tabindex="-1" id="createCategoryModal" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="addCategory" method="post" enctype="multipart/form-data">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title"><i class="fas fa-plus-circle me-2"></i>Add Category</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="new_categoryname" class="form-label fw-semibold">Category Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="new_categoryname" name="categoryName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="new_icon" class="form-label fw-semibold">Icon</label>
+                        <input type="file" class="form-control" id="new_icon" name="icon" accept="image/*">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-success"><i class="fas fa-save me-1"></i>Add</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Cập nhật Category -->
+<div class="modal fade" tabindex="-1" id="updateCategoryInfoModal" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title fw-bold"><i class="far fa-edit me-2"></i>Update Category</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="card mb-3 bg-light border-0">
+                    <div class="card-body py-2 small">
+                        <div id="updateCategoryInfoModalId" class="fw-semibold"></div>
+                        <div id="updateCategoryInfoModalName"></div>
+                        <div id="updateCategoryInfoModalIcon" class="text-muted"></div>
+                    </div>
+                </div>
+                <form id="updateCategory" method="post" enctype="multipart/form-data">
+                    <input type="hidden" id="categoryId_up" name="categoryId">
+                    <div class="mb-3">
+                        <label for="categoryName_up" class="form-label fw-semibold">Category Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="categoryName_up" name="categoryName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="icon_up" class="form-label fw-semibold">Icon mới (để trống nếu giữ nguyên)</label>
+                        <input type="file" class="form-control" id="icon_up" name="icon" accept="image/*">
+                    </div>
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-check me-1"></i>Cập nhật</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="bg-white border-top py-3 text-center text-muted small mt-auto">
+    Lập trình Web (WEBPR330479) — Huỳnh Viết Chung (MSSV: 24110009)
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/category-ajax.js}"></script>
+</body>
+</html>
